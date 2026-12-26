@@ -33,6 +33,7 @@ def reel(
     ),
     runs: Optional[Path] = typer.Option(
         None,
+        exists=True,
         dir_okay=False,
         help="Trial records to replay in run order (default: runs.jsonl next to the summary)",
     ),

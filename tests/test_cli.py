@@ -657,3 +657,24 @@ def test_append_only_counts_this_invocation(tmp_path: Path):
     cfg.write_text('benchmarks: [{name: b, cmd: "{python} -V"}]\nlimits: {warmups: 0, repeats: 1}\n')
     assert runner.invoke(app, args).exit_code == 0
     assert len(runs.read_text().splitlines()) == 3
+
+
+def test_reel_rejects_missing_explicit_runs_before_rendering(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    import sys
+
+    summary = tmp_path / "summary.csv"
+    summary.write_text("bench,n,time_ms_median\nb,10,1\nb,100,10\nb,1000,100\n")
+    missing = tmp_path / "typo.jsonl"
+    output = tmp_path / "reel.mp4"
+    poster = tmp_path / "poster.png"
+    # A correct CLI diagnostic does not need the optional renderer at all.
+    monkeypatch.setitem(sys.modules, "tembench.reel.render", None)
+    result = runner.invoke(app, [
+        "reel", "--summary", str(summary), "--runs", str(missing),
+        "--output", str(output), "--poster", str(poster),
+    ])
+    assert result.exit_code == 2, result.output
+    assert "typo.jsonl" in result.output
+    assert "does not exist" in result.output
+    assert not output.exists()
+    assert not poster.exists()

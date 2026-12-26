@@ -168,14 +168,25 @@ def _write(tmp_path: Path) -> Path:
     return path
 
 
-def test_cli_writes_a_poster(tmp_path: Path, reel_module):
+@pytest.mark.parametrize("source", ["neighbour", "explicit", "medians"])
+def test_cli_writes_a_poster(tmp_path: Path, reel_module, source: str):
     poster = tmp_path / "poster.png"
-    result = CliRunner().invoke(app, [
-        "reel", "--summary", str(_write(tmp_path)), "--no-video", "--poster", str(poster), "--width", "270",
-    ])
+    summary = _write(tmp_path)
+    runs = tmp_path / "runs.jsonl"
+    args = ["reel", "--summary", str(summary), "--no-video", "--poster", str(poster), "--width", "270"]
+    if source == "explicit":
+        explicit = runs.rename(tmp_path / "custom.jsonl")
+        args += ["--runs", str(explicit)]
+    elif source == "medians":
+        runs.unlink()
+    result = CliRunner().invoke(app, args)
     assert result.exit_code == 0, result.output
     assert poster.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
-    assert "42 replayed" in result.output
+    if source == "medians":
+        assert "14 replayed" in result.output
+        assert "medians; no runs.jsonl found" in result.output
+    else:
+        assert "42 replayed" in result.output
 
 
 def test_cli_refuses_to_write_nothing(tmp_path: Path):
