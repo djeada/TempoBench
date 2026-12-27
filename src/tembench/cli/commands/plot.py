@@ -117,6 +117,9 @@ def plot(
     offline: bool = OFFLINE_OPTION,
 ):
     """Create a runtime plot, with each series' fitted complexity class."""
+    if no_fit and export_fits is not None:
+        raise fail("--no-fit disables the fitting required by --export-fits.")
+
     # Without a file to write, the chart JSON owns stdout, so nothing
     # human-readable may be written there or the pipe is corrupted.
     piping = out_html is None or str(out_html) == "-"

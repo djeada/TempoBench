@@ -343,6 +343,41 @@ def test_plot_prints_the_fitted_classes_with_confidence(tmp_path: Path):
     assert "high" in result.output
 
 
+@pytest.mark.parametrize("existing", [False, True])
+def test_plot_rejects_conflicting_fit_options_before_writing(tmp_path: Path, existing: bool):
+    chart = tmp_path / "runtime.html"
+    fits = tmp_path / "fits.csv"
+    if existing:
+        chart.write_bytes(b"previous chart")
+        fits.write_bytes(b"previous fits")
+
+    result = runner.invoke(
+        app,
+        ["plot", "--summary", str(_sweep(tmp_path)), "--output", str(chart), "--no-fit", "--export-fits", str(fits)],
+    )
+    assert result.exit_code == 1, result.output
+    assert "--no-fit" in result.output and "--export-fits" in result.output
+    if existing:
+        assert chart.read_bytes() == b"previous chart"
+        assert fits.read_bytes() == b"previous fits"
+    else:
+        assert not chart.exists()
+        assert not fits.exists()
+
+
+def test_plot_rejects_conflicting_fit_options_before_reading_summary(tmp_path: Path):
+    summary = tmp_path / "summary.csv"
+    summary.touch()
+    fits = tmp_path / "fits.csv"
+    result = runner.invoke(
+        app,
+        ["plot", "--summary", str(summary), "--output", "-", "--export-fits", str(fits), "--no-fit"],
+    )
+    assert result.exit_code == 1, result.output
+    assert "--no-fit" in result.stdout and "--export-fits" in result.stdout
+    assert not fits.exists()
+
+
 def test_plot_without_out_html_emits_only_json_on_stdout(tmp_path: Path):
     """The chart JSON is meant to be piped; nothing else may share stdout."""
     import json as _json
