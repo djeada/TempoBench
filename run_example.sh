@@ -28,7 +28,7 @@ source "${VENV_DIR}/bin/activate"
 
 if ! python -c "import tembench" >/dev/null 2>&1; then
   echo "Installing TempoBench into ${VENV_DIR}"
-  if ! python -m pip install --no-build-isolation -e .; then
+  if ! python -m pip install -e .; then
     cat <<EOF >&2
 Error: failed to install TempoBench dependencies.
 If you are offline, run this once when online:
