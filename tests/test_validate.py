@@ -5,6 +5,7 @@ import textwrap
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from typer.testing import CliRunner
 
 from tembench.cli import app
@@ -269,14 +270,25 @@ def test_validate_reports_a_failing_build(tmp_path: Path):
     assert "missing header" in result.output
 
 
-def test_validate_warns_about_shell_syntax_without_a_shell(tmp_path: Path):
-    cfg = _config(tmp_path, """
+@pytest.mark.parametrize(
+    "command, warns",
+    [
+        ("echo {n} | wc -c", True),
+        ("echo {n} >/dev/null", True),
+        ("echo {n} >>out.txt", True),
+        ("echo {n} 2>/dev/null", True),
+        ("echo {n} >=5", False),
+        ("sh -c 'echo {n} >out.txt'", False),
+    ],
+)
+def test_validate_warns_about_shell_syntax_without_a_shell(tmp_path: Path, command: str, warns: bool):
+    cfg = _config(tmp_path, f"""
         benchmarks:
           - name: t
-            cmd: "echo {n} | wc -c"
+            cmd: "{command}"
         grid:
           n: [1, 2]
     """)
     result = runner.invoke(app, ["validate", "--config", str(cfg), "--no-probe"])
     if sys.platform != "win32":
-        assert "literal argument" in result.output
+        assert ("literal argument" in result.output) == warns
