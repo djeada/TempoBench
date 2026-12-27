@@ -1,0 +1,13 @@
+benchmarks:
+  - name: py_sort
+    cmd: "{python} examples/sort_impl.py --n {size} --impl {order}"
+grid:
+  size: [1000, 4000, 16000, 64000]
+  order: ["random", "sorted"]
+limits:
+  growth_key: size
+  rss_poll_interval_sec: 0.1
+  timeout_sec: 5
+  warmups: 1
+  repeats: 3
+  metric: reported

@@ -157,6 +157,17 @@ could describe a previous run or a different metric, so it is only used on reque
 | [`examples/cross_language`](examples/cross_language) | Seven algorithms, one per class, in C++, Rust and Python: checks that every language computes the same result and is fitted the same class |
 | [`examples/top_100_algorithms`](examples/top_100_algorithms) | 100 Python algorithms fitted from deterministic step counts, with wall clock as supporting evidence |
 
+### Choose your own grid names
+
+In [custom_grid.yaml](examples/custom_grid.yaml), `--n {size} --impl {order}` passes each pair of grid values to the existing sort program. The summary keeps the names `size` and `order`. Use those names to put the input size on the horizontal axis and draw a separate series for each input order.
+
+```bash
+tembench validate --config examples/custom_grid.yaml --no-probe
+tembench run --config examples/custom_grid.yaml --out-dir artifacts/custom
+tembench summarize --runs artifacts/custom/runs.jsonl --out-csv artifacts/custom/summary.csv
+tembench plot --summary artifacts/custom/summary.csv --x size --color order --output artifacts/custom/runtime.html
+```
+
 ## CLI Commands
 
 | Command       | Description                                                |
