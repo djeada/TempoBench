@@ -161,6 +161,18 @@ def test_every_page_type_shares_one_shell(tmp_path: Path):
         assert "linear-gradient" not in page
 
 
+def test_report_print_styles_hide_controls_and_expand_tables(tmp_path: Path):
+    page = generate_report(_growing(tmp_path))
+    print_css = page.partition("@media print")[2].partition("</style>")[0]
+    assert print_css
+    for control in (".theme-toggle", ".table-tools"):
+        rule = print_css.partition(control)[2].partition("}")[0]
+        assert "display: none" in rule
+    wrapper = print_css.partition(".table-wrap")[2].partition("}")[0]
+    assert "max-height: none" in wrapper
+    assert "overflow: visible" in wrapper
+
+
 def test_fits_without_caveats_read_from_csv_show_no_nan(tmp_path: Path):
     # Empty caveats in fits.csv read back as NaN, which must not print as "nan".
     from tembench.complexity import fit_models

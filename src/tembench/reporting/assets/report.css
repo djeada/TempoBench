@@ -20,7 +20,7 @@
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --c-accent: #5b9cec;
@@ -39,22 +39,24 @@
     --c-bad-bg: #3a1a18;
   }
 }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --c-accent: #5b9cec;
-  --c-bg: #121211;
-  --c-surface: #1b1b1a;
-  --c-sunken: #232321;
-  --c-text: #f2f1ec;
-  --c-text2: #b4b3aa;
-  --c-text3: #85847d;
-  --c-border: #2f2f2c;
-  --c-good: #5cc68a;
-  --c-good-bg: #15301f;
-  --c-warn: #e0a43a;
-  --c-warn-bg: #33270f;
-  --c-bad: #f07a72;
-  --c-bad-bg: #3a1a18;
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --c-accent: #5b9cec;
+    --c-bg: #121211;
+    --c-surface: #1b1b1a;
+    --c-sunken: #232321;
+    --c-text: #f2f1ec;
+    --c-text2: #b4b3aa;
+    --c-text3: #85847d;
+    --c-border: #2f2f2c;
+    --c-good: #5cc68a;
+    --c-good-bg: #15301f;
+    --c-warn: #e0a43a;
+    --c-warn-bg: #33270f;
+    --c-bad: #f07a72;
+    --c-bad-bg: #3a1a18;
+  }
 }
 
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -370,4 +372,25 @@ details > summary:hover { color: var(--c-text); }
   .chart-section { padding: 0.75rem 0.25rem 0.5rem; }
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat-card .stat-value { font-size: 1.2rem; }
+}
+
+@media print {
+  :root {
+    --c-bg: white;
+    --c-accent: var(--c-text);
+    --c-text3: var(--c-text2);
+  }
+
+  .theme-toggle, .table-tools, .data-table th button::after,
+  .vega-embed details, #vg-tooltip-element, details:not([open]) {
+    display: none;
+  }
+  .section:has(> details:only-child:not([open])) { display: none; }
+  details > summary { list-style: none; }
+  .section h2 { break-after: avoid; }
+  .table-wrap { max-height: none; overflow: visible; }
+  .data-table th { position: static; }
+
+  /* Vega writes the selected theme's text colours into the SVG. */
+  .chart text[fill="#f2f1ec"], .chart text[fill="#b4b3aa"] { fill: var(--c-text); }
 }
