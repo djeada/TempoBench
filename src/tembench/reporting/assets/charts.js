@@ -42,7 +42,8 @@
       var el = document.getElementById("chart-" + i);
       if (!el) return;
       if (typeof vegaEmbed === "undefined") {
-        fail(el, "the Vega libraries could not be loaded (offline?)");
+        fail(el, "the Vega libraries could not be loaded. " +
+          "Ask the report author to install the offline extra and regenerate with --offline.");
         return;
       }
       vegaEmbed(el, themed(spec), {

@@ -37,3 +37,14 @@ def test_missing_renderer_gives_install_hint_without_writing_a_page(tmp_path: Pa
     assert result.exit_code != 0
     assert ".[offline]" in result.output
     assert not output.exists()
+
+
+def test_standard_report_bundles_offline_regeneration_guidance(tmp_path: Path):
+    summary = tmp_path / "summary.csv"
+    summary.write_text("n,impl,time_ms_median\n1,a,1\n2,a,2\n", encoding="utf-8")
+    output = tmp_path / "report.html"
+    result = CliRunner().invoke(app, ["report", "--summary", str(summary), "--output", str(output)])
+    assert result.exit_code == 0, result.output
+    page = output.read_text(encoding="utf-8")
+    assert "<script src=" in page
+    assert "install the offline extra and regenerate with --offline" in page
