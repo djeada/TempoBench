@@ -573,6 +573,48 @@ def test_report_warns_when_it_cannot_describe_the_benchmark_machine(tmp_path: Pa
     assert "No provenance snapshot found" in result.output
 
 
+@pytest.mark.parametrize("contents", ['{"system": ', '[]'])
+def test_report_rejects_an_invalid_explicit_provenance_file(tmp_path: Path, contents: str):
+    summary = tmp_path / "summary.csv"
+    summary.write_text("bench,impl,n,time_ms_median\nb,a,100,1.0\n")
+    provenance = tmp_path / "provenance-ci.json"
+    provenance.write_text(contents)
+    output = tmp_path / "report.html"
+
+    result = runner.invoke(
+        app,
+        [
+            "report",
+            "--summary",
+            str(summary),
+            "--provenance",
+            str(provenance),
+            "--output",
+            str(output),
+        ],
+    )
+
+    assert result.exit_code == 1, result.output
+    assert "Cannot read provenance file" in result.output
+    assert provenance.name in result.output.replace("\n", "")
+    assert not output.exists()
+
+
+def test_report_keeps_fallback_for_a_damaged_neighbor_provenance_file(tmp_path: Path):
+    summary = tmp_path / "summary.csv"
+    summary.write_text("bench,impl,n,time_ms_median\nb,a,100,1.0\n")
+    (tmp_path / "provenance.json").write_text('{"system": ')
+    output = tmp_path / "report.html"
+
+    result = runner.invoke(
+        app, ["report", "--summary", str(summary), "--output", str(output)]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "Auto-detected provenance" in result.output
+    assert output.exists()
+
+
 def test_report_auto_detects_provenance_next_to_the_summary(bench_dir: Path):
     summarize = runner.invoke(
         app,

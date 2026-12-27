@@ -10,7 +10,7 @@ import typer
 
 from ...plotting import fit_runtime
 from ...reporting import generate_report
-from ...runner.provenance import PROVENANCE_FILENAME
+from ...runner.provenance import PROVENANCE_FILENAME, read_provenance
 from ...summarize import infer_x_column, preferred_time_column
 from ..app import (
     OFFLINE_OPTION,
@@ -72,6 +72,12 @@ def report(
     - The evidence behind each class, and the detailed results table
     - System information for reproducibility
     """
+    if provenance is not None and read_provenance(provenance) is None:
+        raise fail(
+            f"Cannot read provenance file {provenance}.",
+            "The file must contain a JSON object.",
+        )
+
     summary_df = load_summary(summary)
     print_heading("Report", summary=summary, title=title)
     if x is None and infer_x_column(summary_df) is None:
