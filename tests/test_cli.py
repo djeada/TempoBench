@@ -886,3 +886,16 @@ def test_reel_rejects_missing_explicit_runs_before_rendering(tmp_path: Path, mon
     assert "does not exist" in result.output
     assert not output.exists()
     assert not poster.exists()
+
+
+def test_reel_without_matplotlib_points_to_the_checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """TempoBench is not on PyPI, so the hint must not send people there for it."""
+    import sys
+
+    summary = tmp_path / "summary.csv"
+    summary.write_text("bench,n,time_ms_median\nb,10,1\nb,100,10\nb,1000,100\n")
+    monkeypatch.setitem(sys.modules, "tembench.reel.render", None)
+    result = runner.invoke(app, ["reel", "--summary", str(summary), "--output", str(tmp_path / "reel.mp4")])
+    assert result.exit_code == 1, result.output
+    assert '-e ".[reel]"' in result.output
+    assert "tembench[reel]" not in result.output
