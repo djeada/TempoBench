@@ -52,11 +52,14 @@ def heatmap(
     df = select_bench(load_summary(summary), bench)
     explicit_axes = x is not None and y is not None
     x, y = resolve_axes(df, x, y, series_flag="--y")
-    if default_series(df, y) is None:
+    row = default_series(df, y)
+    if row is None:
         raise fail(
             "A heatmap needs a row column, and none could be inferred.",
             "Pass --y to name the grid column to use for rows.",
         )
+    if x == row:
+        raise fail(f"Heatmap --x and --y must use different columns. Both resolve to {x!r}.")
     if value is not None:
         require_column(df, value, "--value")
     else:

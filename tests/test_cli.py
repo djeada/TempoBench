@@ -517,6 +517,29 @@ def test_chart_commands_refuse_a_metric_or_axis_that_is_not_there(tmp_path: Path
     assert not out.exists()
 
 
+@pytest.mark.parametrize("axes", [["--x", "n", "--y", "n"], ["--y", "n"]])
+def test_heatmap_rejects_the_same_column_on_both_axes(tmp_path: Path, axes: list[str]):
+    out = tmp_path / "heatmap.html"
+    result = runner.invoke(
+        app, ["heatmap", "--summary", str(_sweep(tmp_path)), *axes, "--output", str(out)]
+    )
+    assert result.exit_code == 1, result.output
+    assert "--x and --y must use different columns" in result.output
+    assert "'n'" in result.output
+    assert not out.exists()
+
+
+def test_heatmap_writes_html_for_distinct_axes(tmp_path: Path):
+    out = tmp_path / "heatmap.html"
+    result = runner.invoke(
+        app, ["heatmap", "--summary", str(_sweep(tmp_path)), "--x", "n", "--y", "impl", "--output", str(out)]
+    )
+    assert result.exit_code == 0, result.output
+    page = out.read_text(encoding="utf-8")
+    assert "<!DOCTYPE html>" in page
+    assert 'id="tb-chart-specs"' in page
+
+
 @pytest.mark.parametrize("command", ["plot", "dashboard", "memory", "heatmap"])
 def test_chart_commands_filter_by_bench(tmp_path: Path, command):
     out = tmp_path / f"{command}.html"
