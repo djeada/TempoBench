@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from rich.text import Text
 from typer.testing import CliRunner
 
 from tembench import __version__
@@ -25,8 +26,10 @@ def test_version_without_subcommand():
 def test_help_lists_version_and_commands():
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0, result.output
-    assert "--version" in result.output
-    assert "plan" in result.output
+    # Rich can insert ANSI styles between the two dashes of a long option in CI.
+    help_text = Text.from_ansi(result.output).plain
+    assert "--version" in help_text
+    assert "plan" in help_text
 
 
 @pytest.fixture
