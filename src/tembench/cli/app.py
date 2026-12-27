@@ -14,6 +14,7 @@ from rich.markup import escape
 from rich.table import Table
 from rich.text import Text
 
+from .. import __version__
 from ..config import Config, load_config
 from ..reporting.resources import offline_vega_bundle
 from ..runner.core import pinning_problem
@@ -27,6 +28,19 @@ app = typer.Typer(
     rich_markup_mode="rich",
 )
 console = Console()
+
+
+def _show_version(value: bool) -> None:
+    if value:
+        typer.echo(__version__)
+        raise typer.Exit()
+
+
+@app.callback()
+def main(
+    version: bool = typer.Option(False, "--version", callback=_show_version, is_eager=True, help="Show the version and exit."),
+) -> None:
+    """Register global options before dispatching a subcommand."""
 
 
 class ComplexityStrategy(str, Enum):

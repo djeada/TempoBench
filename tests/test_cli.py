@@ -10,9 +10,23 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
+from tembench import __version__
 from tembench.cli import app
 
 runner = CliRunner()
+
+
+def test_version_without_subcommand():
+    result = runner.invoke(app, ["--version"])
+    assert result.exit_code == 0, result.output
+    assert result.output == f"{__version__}\n"
+
+
+def test_help_lists_version_and_commands():
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0, result.output
+    assert "--version" in result.output
+    assert "plan" in result.output
 
 
 @pytest.fixture
