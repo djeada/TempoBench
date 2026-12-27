@@ -69,6 +69,41 @@ def test_run_statistics_count_every_status(tmp_path: Path):
     assert cards["Failed"] == "0"
 
 
+def test_summary_only_report_counts_recorded_statuses(tmp_path: Path):
+    summary = _summary(tmp_path, [
+        {"n": 1, "time_ms_median": 1.0, "ok": 3, "failed": 1, "error": 2, "timeout": 0, "skipped": 1},
+        {"n": 2, "time_ms_median": 2.0, "ok": 4, "failed": 0, "error": 1, "timeout": 2, "skipped": 0},
+    ])
+    page = generate_report(summary)
+    cards = _cards(page)
+    assert cards["Total Trials"] == "14"
+    assert cards["Successful"] == "7"
+    assert cards["Failed"] == "1"
+    assert cards["Errors"] == "3"
+    assert cards["Timeouts"] == "2"
+    assert cards["Skipped"] == "1"
+    assert "From summary.csv" in page
+
+
+def test_raw_run_counts_take_precedence_over_summary(tmp_path: Path):
+    summary = _summary(tmp_path, [{"n": 1, "time_ms_median": 1.0, "ok": 50, "failed": 1}])
+    runs = tmp_path / "runs.jsonl"
+    runs.write_text(json.dumps({"status": "ok"}) + "\n")
+    page = generate_report(summary, runs_jsonl=runs)
+    cards = _cards(page)
+    assert cards["Total Trials"] == "1"
+    assert cards["Successful"] == "1"
+    assert cards["Failed"] == "0"
+    assert "From summary.csv" not in page
+
+
+def test_legacy_summary_without_status_counts_does_not_infer_trials(tmp_path: Path):
+    summary = _summary(tmp_path, [{"n": 1, "time_ms_median": 1.0}])
+    page = generate_report(summary)
+    assert "Total Trials" not in _cards(page)
+    assert "From summary.csv" not in page
+
+
 def test_sub_millisecond_timings_keep_significant_figures(tmp_path: Path):
     summary = _summary(
         tmp_path,
