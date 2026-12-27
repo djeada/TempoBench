@@ -103,3 +103,10 @@ def test_posix_packaging_emits_the_named_release_asset(tmp_path, monkeypatch, ru
     # The upload step globs release/tembench-*; a differently named file would
     # be silently dropped from the release.
     assert asset.name.startswith("tembench-")
+
+
+def test_example_install_keeps_build_isolation():
+    script = (SCRIPTS.parents[1] / "run_example.sh").read_text(encoding="utf-8")
+    installs = [line for line in script.splitlines() if "python -m pip install" in line]
+    assert installs
+    assert all("--no-build-isolation" not in line for line in installs)
