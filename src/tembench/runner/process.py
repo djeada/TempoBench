@@ -127,7 +127,7 @@ class _MemorySampler:
         self._next_tree = now + self._tree_interval
         try:
             children = root.children(recursive=True)
-        except psutil.Error:
+        except (psutil.Error, PermissionError):
             return
         if not children:
             return
