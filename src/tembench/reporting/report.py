@@ -52,11 +52,31 @@ def _run_statistics(rows: Iterable[dict]) -> list[str]:
         attempts = row.get("attempts")
         if isinstance(attempts, int) and attempts > 1:
             counts["retried"] += attempts - 1
+    return _count_cards(counts)
+
+
+def _summary_statistics(df: pd.DataFrame) -> list[str]:
+    """Use recorded status totals, not configuration rows or inferred timings."""
+    counts: Counter[str] = Counter()
+    if df.empty:
+        return []
+    for status in ("ok", "failed", "error", "timeout", "skipped", "retried"):
+        if status not in df.columns:
+            continue
+        values = pd.to_numeric(df[status], errors="coerce")
+        if values.isna().any() or (values < 0).any() or (values % 1 != 0).any():
+            return []  # an invalid count would make the totals misleading
+        counts[status] = int(values.sum())
+    return _count_cards(counts, origin="From summary.csv")
+
+
+def _count_cards(counts: Counter[str], origin: str = "") -> list[str]:
+    """Format status counts shared by raw runs and summary CSVs."""
     if not counts:
         return []
     retried = counts.pop("retried", 0)
     cards = [
-        _stat_card(str(sum(counts.values())), "Total Trials"),
+        _stat_card(str(sum(counts.values())), "Total Trials", detail=origin),
         _stat_card(str(counts.pop("ok", 0)), "Successful", "ok"),
         _stat_card(str(counts.pop("timeout", 0)), "Timeouts", "warn"),
         _stat_card(str(counts.pop("failed", 0)), "Failed", "err"),
@@ -316,6 +336,8 @@ def generate_report(
             cards.append(_stat_card(f"{format_number(rss.max())} MB", "Peak Memory"))
     if runs_jsonl and runs_jsonl.exists():
         cards.extend(_run_statistics(iter_jsonl(runs_jsonl)))
+    else:
+        cards.extend(_summary_statistics(df))
     overview_section = f"""
     <section class="section">
       <h2>Overview</h2>
