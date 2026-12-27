@@ -313,6 +313,44 @@ def test_inspect_shows_why_a_trial_failed(tmp_path: Path):
     assert "Errors" in result.output
 
 
+def test_inspect_filters_before_count_and_keeps_whole_file_stats(tmp_path: Path):
+    runs = tmp_path / "runs.jsonl"
+    runs.write_text(
+        '{"bench":"sort","status":"failed","stderr":"older failure"}\n'
+        '{"bench":"sort_fast","status":"ok"}\n'
+        '{"bench":"sort","status":"failed","stderr":"latest failure"}\n'
+        '{"bench":"sort_fast","status":"failed","stderr":"other benchmark"}\n'
+        '{"bench":"sort","status":"error","stderr":"other status"}\n'
+    )
+    args = ["inspect", "--runs", str(runs), "--bench", "sort", "--status", "failed", "--count", "1"]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 0, result.output
+    assert "latest failure" in result.output
+    assert "older failure" not in result.output
+    assert "other benchmark" not in result.output
+    assert "other status" not in result.output
+    output = " ".join(result.output.split())
+    assert "Total Runs 5" in output
+    assert "Failed 3" in output
+
+
+@pytest.mark.parametrize(
+    "filters, message",
+    [
+        (["--bench", "sort"], "No trials for benchmark 'sort'."),
+        (["--bench", "sort_fast", "--status", "failed"], "No trials for benchmark 'sort_fast' with status 'failed'."),
+        (["--status", "failed"], "No trials with status 'failed'."),
+    ],
+)
+def test_inspect_explains_unmatched_filters(tmp_path: Path, filters, message):
+    runs = tmp_path / "runs.jsonl"
+    runs.write_text('{"bench":"sort_fast","status":"ok"}\n')
+    result = runner.invoke(app, ["inspect", "--runs", str(runs), *filters])
+    assert result.exit_code == 0, result.output
+    assert message in result.output
+    assert "Recent Runs" not in result.output
+
+
 def test_inspect_shows_self_reported_durations(tmp_path: Path):
     runs = tmp_path / "runs.jsonl"
     runs.write_text(

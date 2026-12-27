@@ -40,20 +40,29 @@ def inspect(
     status: Optional[str] = typer.Option(
         None, help="Filter by status (ok, failed, error, timeout, skipped)"
     ),
+    bench: Optional[str] = typer.Option(
+        None, metavar="NAME", help="Filter recent runs by exact benchmark name"
+    ),
 ):
     """Quickly preview recent runs with detailed statistics.
+
+    Filters apply before --count. Statistics cover the whole file.
 
     [bold]Example:[/bold]
         tembench inspect --runs artifacts/runs.jsonl --count 5
         tembench inspect --status failed
+        tembench inspect --bench sort --status failed --count 3
     """
     counts: Counter[str] = Counter()
     shown: deque[dict] = deque(maxlen=count)
     diagnostics = ReadDiagnostics()
     for rec in iter_jsonl(runs, diagnostics):
         counts[str(rec.get("status"))] += 1
-        if status is None or rec.get("status") == status:
-            shown.append(rec)
+        if status is not None and rec.get("status") != status:
+            continue
+        if bench is not None and rec.get("bench") != bench:
+            continue
+        shown.append(rec)
     if diagnostics.skipped:
         console.print(f"[yellow]![/yellow] {diagnostics.message()}")
     if not counts:
@@ -79,7 +88,9 @@ def inspect(
     console.print()
 
     if not shown:
-        console.print(f"No trials with status {status!r}.", markup=False)
+        name_filter = f" for benchmark {bench!r}" if bench is not None else ""
+        status_filter = f" with status {status!r}" if status is not None else ""
+        console.print(f"No trials{name_filter}{status_filter}.", markup=False)
         return
 
     table = Table(title=f"Recent Runs (last {len(shown)})")
