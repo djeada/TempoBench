@@ -105,11 +105,12 @@ def plot(
         Path("artifacts/runtime.html"),
         "--output",
         "--out-html",
+        dir_okay=False,
         help="Output HTML path, or '-' to write the Vega-Lite JSON to stdout",
     ),
     no_fit: bool = typer.Option(False, "--no-fit", help="Disable Big-O fit overlay"),
     export_fits: Optional[Path] = typer.Option(
-        None, help="Optional path to save fitted models CSV"
+        None, dir_okay=False, help="Optional path to save fitted models CSV"
     ),
     complexity_strategy: ComplexityStrategy = STRATEGY_OPTION,
     log_x: Optional[bool] = LOG_X_OPTION,

@@ -888,6 +888,30 @@ def test_reel_rejects_missing_explicit_runs_before_rendering(tmp_path: Path, mon
     assert not poster.exists()
 
 
+@pytest.mark.parametrize(
+    "command, option",
+    [
+        ("report", "--output"),
+        ("dashboard", "--output"),
+        ("memory", "--output"),
+        ("heatmap", "--output"),
+        ("plot", "--output"),
+        ("plot", "--export-fits"),
+    ],
+)
+def test_output_file_rejects_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str, option: str
+):
+    monkeypatch.chdir(tmp_path)
+    Path("charts").mkdir()
+    Path("summary.csv").write_text("n,impl,time_ms_median\n100,a,1\n1000,a,10\n")
+    result = runner.invoke(app, [command, "--summary", "summary.csv", option, "charts"])
+    assert result.exit_code == 2, result.output
+    assert "charts" in result.output and "directory" in result.output.lower()
+    assert "Traceback" not in result.output
+    assert set(tmp_path.rglob("*")) == {tmp_path / "charts", tmp_path / "summary.csv"}
+
+
 def test_reel_without_matplotlib_points_to_the_checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """TempoBench is not on PyPI, so the hint must not send people there for it."""
     import sys

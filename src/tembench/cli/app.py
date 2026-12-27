@@ -87,7 +87,9 @@ OFFLINE_OPTION = typer.Option(
 
 def output_option(default: str, what: str) -> Any:
     """The output path option, spelled ``--output`` or ``--out-html`` everywhere."""
-    return typer.Option(Path(default), "--output", "--out-html", help=f"Output path for the {what}")
+    return typer.Option(
+        Path(default), "--output", "--out-html", dir_okay=False, help=f"Output path for the {what}"
+    )
 
 
 def print_heading(heading: str, /, **details: object) -> None:
