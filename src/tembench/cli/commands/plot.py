@@ -13,7 +13,7 @@ from rich.table import Table
 from rich.text import Text
 
 from ...plotting import fit_runtime, plot_runtime, save_chart
-from ...plotting._common import SINGLE_SERIES, default_series
+from ...plotting._common import SINGLE_SERIES, default_series, plottable_rows
 from ...plotting.save import chart_spec
 from ...summarize import TIME_COLUMN_PREFERENCE, preferred_time_column
 from ..app import (
@@ -140,6 +140,13 @@ def plot(
                 f"{', '.join(TIME_COLUMN_PREFERENCE)}.",
                 f"Columns present: {', '.join(map(str, df.columns))}",
             )
+
+    measured, _ = plottable_rows(df, x, y)
+    if measured.empty:
+        raise fail(
+            "No measured points to plot.",
+            f"Columns tried: {x!r} and {y!r}.",
+        )
 
     # Fitted once: the chart draws, the table shows and the CSV holds the
     # same fits, with the same bench filter and series grouping.
