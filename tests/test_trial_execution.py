@@ -404,3 +404,15 @@ def test_windows_quoting_doubles_backslashes_before_a_closing_quote(monkeypatch)
     assert command.quote_argument("C:\\a b\\") == '"C:\\a b\\\\"'
     assert command.quote_argument("plain") == "plain"
     assert command.quote_argument("") == '""'
+
+
+def test_memory_sampler_keeps_root_peak_when_process_listing_is_denied(monkeypatch: pytest.MonkeyPatch):
+    sampler = _MemorySampler(os.getpid(), start=0.0, poll_interval_sec=0.01)
+    monkeypatch.setattr(sampler, "_root_peak", lambda root: 1234)
+
+    def denied(*args, **kwargs):
+        raise PermissionError("process listing denied")
+
+    monkeypatch.setattr(psutil.Process, "children", denied)
+    sampler.sample(1.0)
+    assert sampler.peak == 1234
