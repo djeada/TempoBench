@@ -1,11 +1,11 @@
 name: Build and Release
 
-# The build job is deliberately identical to build.yml's, which runs on every
-# pull request. If you change the Nuitka flags here, change them there too —
-# otherwise the release builds something no pull request has ever built.
+# The build job takes the same steps as build.yml's, which rehearses it, minus
+# the compiler cache. If you change the Nuitka flags here, change them there too —
+# otherwise the release builds something that has never been tried.
 
 permissions:
-  contents: write
+  contents: read
 
 on:
   push:
@@ -137,14 +137,6 @@ jobs:
       - name: "Smoke test 3/3 - render a report"
         run: python .github/scripts/smoke_binary.py report
 
-      # Temporary: job logs need a token, so a Windows-only failure is
-      # otherwise invisible from a plain checkout. Remove once Windows is green.
-      - name: "Publish smoke diagnostics on failure"
-        if: failure()
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python .github/scripts/post_diagnostics.py
-
       - name: Package artifact
         run: python .github/scripts/package_binary.py
 
@@ -164,6 +156,8 @@ jobs:
     # one, so a total build failure cannot slip through as a release.
     if: always() && !cancelled()
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Download all build artifacts
