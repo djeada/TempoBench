@@ -175,7 +175,7 @@ could describe a previous run or a different metric, so it is only used on reque
 | `memory`      | Generate a memory-usage chart                              |
 | `heatmap`     | Generate a performance heatmap                             |
 | `reel`        | Render a short vertical video of the run and its fit       |
-| `sysinfo`     | Display system information for reproducibility             |
+| `sysinfo`     | Display system information for reproducibility (`--json` for machine-readable output) |
 
 Run `tembench --help` or `tembench <command> --help` for full option details. Standalone chart and report commands take their output path as `--output` or `--out-html`, and `plot`, `dashboard`, `memory` and `heatmap` take `--bench` to chart one benchmark.
 

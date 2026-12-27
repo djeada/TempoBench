@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import csv
+import importlib
+import json
 import textwrap
 from pathlib import Path
 
@@ -190,6 +192,32 @@ def test_sysinfo():
     result = runner.invoke(app, ["sysinfo"])
     assert result.exit_code == 0
     assert "Platform" in result.output
+
+
+def test_sysinfo_json_and_default_table(monkeypatch):
+    info = {
+        "platform": "Test OS",
+        "python_version": "3.12",
+        "processor": "",
+        "architecture": "x86_64",
+        "cpu_count_physical": 4,
+        "cpu_count_logical": 8,
+        "memory_total_gb": 16.5,
+        "hostname": "test-host",
+        "timestamp": "2026-01-01T00:00:00Z",
+    }
+    module = importlib.import_module("tembench.cli.commands.sysinfo")
+    monkeypatch.setattr(module, "get_system_info", lambda: info)
+
+    result = runner.invoke(app, ["sysinfo", "--json"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout) == info
+
+    result = runner.invoke(app, ["sysinfo"])
+    assert result.exit_code == 0, result.output
+    assert "Platform" in result.output
+    assert "Test OS" in result.output
+    assert "CPU Frequency" not in result.output
 
 
 def test_inspect(bench_dir: Path):

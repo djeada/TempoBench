@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+
+import typer
 from rich.table import Table
 
 from ...reporting import get_system_info
@@ -9,9 +12,13 @@ from ..app import app, console
 
 
 @app.command()
-def sysinfo():
+def sysinfo(json_output: bool = typer.Option(False, "--json", help="Output machine-readable JSON.")):
     """Display system information for reproducibility."""
     info = get_system_info()
+
+    if json_output:
+        typer.echo(json.dumps(info))
+        return
 
     console.print()
     console.rule("[bold blue]TempoBench System Information[/bold blue]")
