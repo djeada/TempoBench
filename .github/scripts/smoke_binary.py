@@ -4,7 +4,7 @@
 never touches the packaged CSS/JS or altair's bundled schemas. Rendering a
 chart and a report does, which is how the missing --include-package-data was
 caught. Both build.yml and release.yml run this same file so the release path
-is exercised on every pull request instead of first running on a tag.
+is rehearsed instead of first running on a tag.
 
 Each stage runs as its own workflow step. Job steps are readable through the
 public API while job *logs* need a token, so one named step per stage means the
@@ -34,11 +34,6 @@ SUMMARY = (
 )
 
 WORK = Path("smoke")
-# Job logs need a token to read, so a failure on a platform the maintainer
-# cannot reproduce is otherwise invisible from outside the repo. Everything
-# printed here is also appended to this file, which the workflow posts as a
-# commit comment on failure -- commit comments are readable without auth.
-DIAGNOSTICS = Path("smoke-diagnostics.txt")
 
 
 # The binary's output is pinned to UTF-8 (see `_env`), but this script's own
@@ -50,8 +45,6 @@ if hasattr(sys.stdout, "reconfigure"):
 
 def _log(text: str = "") -> None:
     print(text, flush=True)
-    with DIAGNOSTICS.open("a", encoding="utf-8") as fh:
-        fh.write(text + "\n")
 
 
 def _env() -> dict[str, str]:

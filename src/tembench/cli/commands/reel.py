@@ -68,7 +68,7 @@ def reel(
     except ImportError:
         raise fail(
             "tembench reel needs matplotlib.",
-            'Install it with: pip install "tembench[reel]"',
+            'From your TempoBench checkout, run: pip install -e ".[reel]"',
         ) from None
 
     if no_video and poster is None:

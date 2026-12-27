@@ -1,24 +1,48 @@
 name: Build Nuitka Executables
 
 permissions:
-  contents: write
+  contents: read
 
 # This is a rehearsal of release.yml: same Nuitka flags, same smoke test, same
 # packaging step. Keep the two in step. A release job that only runs on a tag is
 # a job whose first execution is the release itself, which is how v0.1.0 shipped
 # nothing.
+#
+# It compiles pandas and altair along with TempoBench, so it runs when something
+# that shapes the binary changes, and twice a week for everything else. Start it
+# by hand before tagging a release. ci.yml tests every push and pull request.
 
 on:
   push:
     branches: [main]
+    paths: &binary
+      - pyproject.toml
+      - src/tembench/reporting/assets/**
+      - .github/scripts/**
+      - .github/workflows/build.yml
+      - .github/workflows/release.yml
   pull_request:
     branches: [main]
+    paths: *binary
+  schedule:
+    # Twice a week also keeps the compiler cache alive: GitHub drops a cache
+    # nobody has read for seven days.
+    - cron: "23 4 * * 1,4"
   workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      NUITKA_CACHE_DIR: ${{ github.workspace }}/.nuitka-cache
+      # Runner images are rebuilt weekly, which gives the same compiler a new date.
+      CCACHE_COMPILERCHECK: content
     strategy:
       fail-fast: false
       matrix:
@@ -38,13 +62,23 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential patchelf
+          sudo apt-get install -y build-essential patchelf ccache
 
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e .
           python -m pip install "nuitka>=2.5" ordered-set zstandard
+          python -m pip freeze --exclude-editable > build-env.txt
+
+      # Nearly every C file comes from a dependency and is the same each time.
+      # release.yml does without this cache, so releases are built from scratch.
+      - name: Reuse compiled dependencies
+        uses: actions/cache@v4
+        with:
+          path: .nuitka-cache
+          key: nuitka-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('build-env.txt') }}
+          restore-keys: nuitka-${{ runner.os }}-${{ matrix.python-version }}-
 
       - name: Create Nuitka entrypoint
         shell: python
@@ -119,14 +153,6 @@ jobs:
 
       - name: "Smoke test 3/3 - render a report"
         run: python .github/scripts/smoke_binary.py report
-
-      # Temporary: job logs need a token, so a Windows-only failure is
-      # otherwise invisible from a plain checkout. Remove once Windows is green.
-      - name: "Publish smoke diagnostics on failure"
-        if: failure()
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python .github/scripts/post_diagnostics.py
 
       - name: Package artifact
         run: python .github/scripts/package_binary.py

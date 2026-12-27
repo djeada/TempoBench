@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 import shlex
 from pathlib import Path
 
@@ -119,12 +120,15 @@ def validate(
         # Without a shell, `a | b` runs `a` with "|" and "b" as arguments — which
         # usually still exits 0, so the probe alone would not catch it.
         try:
-            operators = _SHELL_OPERATORS.intersection(shlex.split(expanded))
+            operators = frozenset(
+                token for token in shlex.split(expanded)
+                if token in _SHELL_OPERATORS or re.match(r"\d*>>?[^=>]", token)
+            )
         except ValueError:
             operators = frozenset()
         if operators and not WINDOWS:
             console.print(
-                f"    [yellow]![/yellow] {' '.join(sorted(operators))} is passed to the "
+                f"    [yellow]![/yellow] {escape(' '.join(sorted(operators)))} is passed to the "
                 "program as a literal argument: commands run without a shell. Wrap "
                 "the command in sh -c '…' if it needs one."
             )

@@ -272,6 +272,73 @@ def test_plot_exports_fits_with_strict_strategy(bench_dir: Path):
     assert "empirical_exponent" in header
 
 
+@pytest.mark.parametrize(
+    "rows, y, expected_column",
+    [
+        (["g,a,100,", "g,a,1000,"], "time_ms_median", "time_ms_median"),
+        (["g,a,100,fast", "g,a,1000,slow"], "label", "label"),
+    ],
+)
+def test_plot_fails_when_no_points_can_be_drawn(
+    tmp_path: Path, rows: list[str], y: str, expected_column: str
+):
+    summary = tmp_path / "empty.csv"
+    summary.write_text("bench,impl,n,time_ms_median,label\n" + "\n".join(rows) + "\n")
+    chart = tmp_path / "runtime.html"
+    fits = tmp_path / "fits.csv"
+
+    result = runner.invoke(
+        app,
+        [
+            "plot",
+            "--summary",
+            str(summary),
+            "--x",
+            "n",
+            "--y",
+            y,
+            "--output",
+            str(chart),
+            "--export-fits",
+            str(fits),
+        ],
+    )
+
+    assert result.exit_code == 1, result.output
+    assert "No measured points to plot" in result.output
+    assert "'n'" in result.output
+    assert f"'{expected_column}'" in result.output
+    assert not chart.exists()
+    assert not fits.exists()
+
+
+def test_plot_keeps_successful_points_when_some_durations_are_empty(tmp_path: Path):
+    summary = tmp_path / "partial.csv"
+    summary.write_text(
+        "bench,impl,n,time_ms_median\ng,a,100,\ng,a,1000,10\n"
+    )
+    chart = tmp_path / "runtime.html"
+
+    result = runner.invoke(
+        app,
+        [
+            "plot",
+            "--summary",
+            str(summary),
+            "--x",
+            "n",
+            "--y",
+            "time_ms_median",
+            "--no-fit",
+            "--output",
+            str(chart),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert chart.exists()
+
+
 def test_report_autogenerates_fits_with_strict_strategy(bench_dir: Path):
     runs = bench_dir / "runs.jsonl"
     csv_path = bench_dir / "summary.csv"
@@ -843,3 +910,16 @@ def test_output_file_rejects_directory(
     assert "charts" in result.output and "directory" in result.output.lower()
     assert "Traceback" not in result.output
     assert set(tmp_path.rglob("*")) == {tmp_path / "charts", tmp_path / "summary.csv"}
+
+
+def test_reel_without_matplotlib_points_to_the_checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """TempoBench is not on PyPI, so the hint must not send people there for it."""
+    import sys
+
+    summary = tmp_path / "summary.csv"
+    summary.write_text("bench,n,time_ms_median\nb,10,1\nb,100,10\nb,1000,100\n")
+    monkeypatch.setitem(sys.modules, "tembench.reel.render", None)
+    result = runner.invoke(app, ["reel", "--summary", str(summary), "--output", str(tmp_path / "reel.mp4")])
+    assert result.exit_code == 1, result.output
+    assert '-e ".[reel]"' in result.output
+    assert "tembench[reel]" not in result.output
