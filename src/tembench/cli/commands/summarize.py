@@ -56,6 +56,8 @@ def summarize(
         )
 
     out_csv.parent.mkdir(parents=True, exist_ok=True)
+    if out_csv.exists() and out_csv.samefile(runs):
+        raise fail("The summary would overwrite the input runs file.", "Choose a different path for --out-csv.")
     df.to_csv(out_csv, index=False)
     console.print(f"[dim]Result[/dim]  {len(df):,} configuration(s), {len(df.columns):,} columns")
 
