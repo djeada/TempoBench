@@ -149,6 +149,18 @@ def test_run_partial_failure_exits_non_zero(tmp_path: Path):
     assert "Next step" in allowed.output
 
 
+def test_summarize_refuses_to_overwrite_its_input(tmp_path: Path):
+    runs = tmp_path / "runs.jsonl"
+    original = b'{"bench": "b", "status": "ok", "wall_ms": 1.0}\n'
+    runs.write_bytes(original)
+
+    result = runner.invoke(app, ["summarize", "--runs", str(runs), "--out-csv", str(runs)])
+
+    assert result.exit_code == 1, result.output
+    assert "overwrite" in result.output
+    assert runs.read_bytes() == original
+
+
 def test_summarize_exits_non_zero_on_runs_without_successes(tmp_path: Path):
     runs = tmp_path / "runs.jsonl"
     runs.write_text('{"ts": "t", "status": "error", "bench": "b", "params": {"n": 1}}\n')
