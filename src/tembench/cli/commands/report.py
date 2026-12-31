@@ -131,6 +131,11 @@ def report(
                 "section will describe this machine, not the one that ran the benchmark."
             )
 
+    if output.exists():
+        for source in (summary, runs, fits, provenance):
+            if source is not None and output.samefile(source):
+                raise fail(f"The report would overwrite an input file: {source}", "Choose a different path for --output.")
+
     generate_report(
         summary_csv=summary,
         runs_jsonl=runs,
