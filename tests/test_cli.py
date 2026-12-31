@@ -574,6 +574,41 @@ def test_summarize_distinguishes_no_successes_from_no_timings(tmp_path: Path):
     assert "usable duration" in result.output
 
 
+@pytest.mark.parametrize("filename", ["summary.csv", "fits.csv", "runs.jsonl", "provenance.json"])
+def test_report_refuses_to_overwrite_its_inputs(tmp_path: Path, filename: str):
+    summary = tmp_path / "summary.csv"
+    summary.write_text("bench,n,time_ms_median\nb,10,1\nb,100,10\nb,1000,100\n")
+    fits = tmp_path / "fits.csv"
+    fits.write_text("bench,model,formula\nb,O(1),constant\n")
+    # The report discovers both of these inputs without explicit options.
+    (tmp_path / "runs.jsonl").write_text('{"bench":"b","status":"ok","wall_ms":1}\n')
+    (tmp_path / "provenance.json").write_text('{"seed":42}\n')
+    source = tmp_path / filename
+    original = source.read_bytes()
+
+    result = runner.invoke(app, ["report", "--summary", str(summary), "--fits", str(fits), "--output", str(source)])
+
+    assert result.exit_code == 1, result.output
+    assert "overwrite" in result.output
+    assert source.read_bytes() == original
+
+
+def test_report_rejects_a_hard_link_to_explicit_runs(tmp_path: Path):
+    summary = tmp_path / "summary.csv"
+    summary.write_text("bench,n,time_ms_median\nb,10,1\n")
+    runs = tmp_path / "trials.jsonl"
+    original = b'{"bench":"b","status":"ok","wall_ms":1}\n'
+    runs.write_bytes(original)
+    output = tmp_path / "report.html"
+    output.hardlink_to(runs)
+
+    result = runner.invoke(app, ["report", "--summary", str(summary), "--runs", str(runs), "--output", str(output)])
+
+    assert result.exit_code == 1, result.output
+    assert "overwrite" in result.output
+    assert runs.read_bytes() == original
+
+
 def test_report_warns_when_it_cannot_describe_the_benchmark_machine(tmp_path: Path):
     summary = tmp_path / "summary.csv"
     summary.write_text("bench,impl,n,time_ms_median\nb,a,100,1.0\n")

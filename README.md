@@ -121,6 +121,10 @@ tembench plot --summary artifacts/summary.csv --out-html artifacts/runtime.html
 tembench report --summary artifacts/summary.csv
 ```
 
+Choose a separate HTML file for `--output`. The report command refuses to
+overwrite its inputs, including any `runs.jsonl` and `provenance.json` it
+finds next to the summary.
+
 ### Offline reports
 
 By default, the browser loads Vega from a CDN. To share interactive charts
